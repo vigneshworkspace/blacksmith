@@ -1,0 +1,142 @@
+/* Blacksmith design system — "Personal" tokens (dark-first, WCAG 2.2 AA).
+   Semantic tokens drive the whole app; swap here, not inline hex. */
+:root {
+    /* surfaces & text */
+    --background: #000000;        /* surface.base */
+    --surface: #09090f;           /* surface.raised */
+    --surface-strong: #0c3369;    /* surface.strong (selected/accent fill) */
+    --primary: #0078f1;           /* accent / border.strong */
+    --on-primary: #ffffff;
+    --secondary: #14161d;         /* input/control fill */
+    --on-surface: #f5f8fb;        /* text.primary */
+    --on-surface-variant: #cbd5e1;/* text.secondary */
+    --border-color: #23262f;
+    --focus-ring: #006ddd;        /* color.focus.ring */
+    --toggle-bg: #2a2d36;
+    --accent-red: #e5484d;
+    /* voice orb gradient stops (referenced by #voice-orb in both states) */
+    --ember-2: #ffb24a;
+    --steel: #5aa9ff;
+
+    /* radius */
+    --radius-xs: 4px; --radius-sm: 6px; --radius-md: 12px; --radius-lg: 20px; --radius-xl: 9999px;
+    /* spacing */
+    --space-1: 1px; --space-2: 2px; --space-3: 4px; --space-4: 8px; --space-5: 10px; --space-6: 12px; --space-7: 16px; --space-8: 25px;
+    /* elevation */
+    --shadow-1: rgba(16, 24, 40, 0.05) 0px 1px 2px 0px;
+    --shadow-2: rgba(125, 197, 251, 0.5) 0px 0px 0px 1px, rgba(0, 0, 0, 0.5) 0px 10px 15px -3px, rgba(0, 0, 0, 0.3) 0px 4px 6px -2px;
+    /* motion */
+    --motion-instant: 150ms; --motion-fast: 200ms; --motion-normal: 300ms;
+}
+.light {
+    --background: #f3f6f9;
+    --surface: #ffffff;
+    --surface-strong: #e8f1ff;
+    --primary: #0078f1;
+    --on-primary: #ffffff;
+    --secondary: #eef2f6;
+    --on-surface: #11181f;
+    --on-surface-variant: #475569;
+    --border-color: #e5e7eb;      /* border.default */
+    --focus-ring: #006ddd;
+    --toggle-bg: #cbd5e1;
+    --accent-red: #dc2626;
+}
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+    font-size: 16px;
+    line-height: 24px;
+    background-color: var(--background);
+    color: var(--on-surface);
+}
+
+/* Accessibility: visible focus on every interactive element (WCAG 2.2 AA). */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+    border-radius: var(--radius-xs);
+}
+
+.accordion-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height var(--motion-normal) ease-out;
+}
+input[type="checkbox"]:checked+label+.accordion-content {
+    max-height: 500px;
+}
+.chat-message {
+    opacity: 0;
+    transform: translateY(20px);
+    animation: slide-in 0.5s forwards;
+}
+@keyframes slide-in {
+    to { opacity: 1; transform: translateY(0); }
+}
+.resizable-panel {
+    /* resize:horizontal forced overflow-x:auto and a phantom scrollbar from the
+       -4px handle; fixed-width sidebar instead. */
+    overflow: hidden;
+}
+
+/* Slim, themed scrollbars (no chunky light default on dark). */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-color) transparent;
+}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: var(--radius-xl);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--on-surface-variant); }
+/* resize disabled — handle hidden (was a dead drag affordance + 4px overflow). */
+.resize-handle { display: none; }
+
+/* The mockup uses teal-600 utilities for primary hovers; retint to the
+   design's accent blue so hovers match the token system in both themes. */
+.hover\:bg-teal-600:hover { background-color: #0a66c2; }
+.hover\:text-teal-600:hover { color: #0a66c2; }
+
+/* Accessibility: respect reduced-motion. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+    }
+}
+
+/* ---- Voice mode toggle + stage ---- */
+#mode-toggle button.active{ background:var(--primary); color:var(--on-primary); }
+
+#voice-stage{ min-height:0; }
+#voice-orb{
+    position:relative; z-index:2; width:132px; height:132px; border-radius:50%;
+    cursor:pointer; color:var(--on-primary); border:1px solid rgba(255,125,59,.45);
+    background:radial-gradient(circle at 50% 36%, #ffe2b0, var(--ember-2) 34%, var(--primary) 74%);
+    box-shadow:0 0 34px -2px rgba(255,125,59,.55), 0 0 0 1px rgba(255,125,59,.35), 0 18px 60px -14px rgba(255,125,59,.7);
+    display:flex; align-items:center; justify-content:center; will-change:transform;
+    transition:background .35s ease, box-shadow .35s ease, border-color .35s ease;
+}
+#voice-orb:hover{ filter:brightness(1.06); }
+#voice-orb #orb-icon{ font-size:46px; }
+#voice-rings{ position:absolute; z-index:1; display:grid; place-items:center; pointer-events:none; }
+#voice-rings .vring{
+    position:absolute; width:132px; height:132px; border-radius:50%;
+    border:1.5px solid rgba(255,125,59,.5); opacity:0; will-change:transform,opacity;
+}
+/* speaking = cool steel; listening = warm ember (default) */
+#voice-stage.speaking #voice-orb{
+    border-color:rgba(90,169,255,.5);
+    background:radial-gradient(circle at 50% 38%, #9ad2ff, var(--steel) 62%, #1c6fd6);
+    box-shadow:0 0 0 1px rgba(90,169,255,.3), 0 18px 60px -14px rgba(90,169,255,.6);
+}
+#voice-stage.speaking #voice-rings .vring{ border-color:rgba(90,169,255,.55); }

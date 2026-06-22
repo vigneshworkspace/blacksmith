@@ -1,0 +1,61 @@
+"""Standalone Blacksmith export: {{ agent_name }}
+
+Run:
+    pip install -r requirements.txt
+    cp .env.example .env   # add your GROQ_API_KEY
+    uvicorn main:app --reload
+Then POST {"message": "..."} to http://127.0.0.1:8000/chat
+"""
+import json
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+from fastapi import FastAPI
+from langchain_groq import ChatGroq
+from langgraph.prebuilt import create_react_agent
+from pydantic import BaseModel
+
+from tools import build_tools_from_configs
+{% if has_rag %}from retrieve import retrieve_context{% endif %}
+
+CONFIG = json.load(open("config.json", encoding="utf-8"))
+
+model = ChatGroq(model=CONFIG["model"], api_key=os.environ["GROQ_API_KEY"])
+tools = build_tools_from_configs(CONFIG["tools"])
+
+app = FastAPI(title="Blacksmith export: " + CONFIG["name"])
+
+
+class ChatIn(BaseModel):
+    message: str
+
+
+def _system_prompt(query: str) -> str:
+    prompt = CONFIG.get("system_prompt") or "You are a helpful assistant."
+{% if has_rag %}
+    ctx = retrieve_context(query)
+    if ctx:
+        prompt = prompt + "\n\n" + ctx
+{% endif %}
+    return prompt
+
+
+@app.get("/")
+def root():
+    return {
+        "agent": CONFIG["name"],
+        "model": CONFIG["model"],
+        "tools": [t["kind"] for t in CONFIG["tools"]],
+        "rag": {{ "True" if has_rag else "False" }},
+    }
+
+
+@app.post("/chat")
+def chat(inp: ChatIn):
+    agent = create_react_agent(model, tools, prompt=_system_prompt(inp.message))
+    result = agent.invoke({"messages": [{"role": "user", "content": inp.message}]})
+    final = result["messages"][-1]
+    return {"reply": getattr(final, "content", str(final))}

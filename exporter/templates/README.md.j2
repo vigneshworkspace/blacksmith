@@ -1,0 +1,40 @@
+# {{ agent_name }} — exported from Blacksmith
+
+This is a standalone, runnable FastAPI backend that reproduces your Blacksmith
+agent session: system prompt, model, tools{% if has_rag %}, and RAG data{% endif %}.
+
+## Setup
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env        # add your GROQ_API_KEY (https://console.groq.com/keys)
+```
+
+## Run — chat UI (easiest)
+
+```bash
+streamlit run app.py
+```
+
+Opens a chat window in your browser. No server to manage.
+
+## Run — HTTP API
+
+```bash
+uvicorn main:app --reload
+curl -X POST http://127.0.0.1:8000/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message": "hello"}'
+```
+
+`GET /` returns the agent name, model, and configured tools.
+
+## Files
+
+- `app.py` — Streamlit chat UI (self-contained)
+- `main.py` — FastAPI app + agent assembly
+- `config.json` — your agent config (prompt, model, tools)
+- `tools.py` — the Tool Store (calculator, wikipedia, weather, web_search, custom http)
+{% if has_rag %}- `rag_data.json` — embedded document chunks + vectors
+- `retrieve.py` — local cosine retrieval over `rag_data.json` (uses `{{ embed_model }}`)
+{% endif %}

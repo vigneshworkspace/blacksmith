@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Forging Blacksmith — the complete build log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0d0f14; --bg2:#11141b; --surface:#161a22; --line:#242a35;
+    --ink:#ece8e1; --muted:#9aa6b6; --faint:#6b7686;
+    --ember:#ff7d3b; --ember-2:#ffb24a; --steel:#5aa9ff; --green:#8fd6a0; --red:#ff6b6b;
+    --glow:0 0 0 1px rgba(255,125,59,.25), 0 14px 40px -12px rgba(255,125,59,.35);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:
+      radial-gradient(1100px 520px at 78% -8%, rgba(255,125,59,.14), transparent 60%),
+      radial-gradient(900px 500px at -5% 12%, rgba(90,169,255,.08), transparent 55%),
+      var(--bg);
+    color:var(--ink); font-family:"Space Grotesk",sans-serif; line-height:1.62;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:960px; margin:0 auto; padding:0 24px}
+  a{color:var(--ember-2); text-decoration:none}
+
+  header{padding:96px 0 30px}
+  .kick{font-family:"JetBrains Mono",monospace; font-size:12px; letter-spacing:.32em; text-transform:uppercase; color:var(--ember)}
+  h1{font-family:"Fraunces",serif; font-weight:600; font-size:clamp(42px,8vw,82px); line-height:.98; margin:.28em 0 .12em; letter-spacing:-.01em}
+  h1 .spark{background:linear-gradient(100deg,var(--ember),var(--ember-2)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .lede{font-size:clamp(16px,2.3vw,20px); color:var(--muted); max-width:64ch; margin:8px 0 22px}
+  .chips{display:flex; flex-wrap:wrap; gap:8px}
+  .chip{font-family:"JetBrains Mono",monospace; font-size:12.5px; color:var(--ink);
+    border:1px solid var(--line); background:linear-gradient(180deg,var(--surface),var(--bg2)); padding:6px 11px; border-radius:999px}
+  .chip b{color:var(--ember-2); font-weight:500}
+
+  /* phase nav */
+  nav.toc{position:sticky; top:0; z-index:5; backdrop-filter:blur(10px);
+    background:linear-gradient(180deg,rgba(13,15,20,.92),rgba(13,15,20,.6)); border-bottom:1px solid var(--line); margin-top:30px}
+  nav.toc .wrap{display:flex; gap:6px; overflow-x:auto; padding:10px 24px}
+  nav.toc a{font-family:"JetBrains Mono",monospace; font-size:11.5px; color:var(--muted); white-space:nowrap; padding:6px 10px; border-radius:8px; border:1px solid transparent}
+  nav.toc a:hover{color:var(--ink); border-color:var(--line); background:var(--surface)}
+
+  .part{margin:70px 0 6px; display:flex; align-items:baseline; gap:14px}
+  .part .num{font-family:"JetBrains Mono",monospace; color:var(--ember); font-size:13px; letter-spacing:.2em}
+  .part h2{font-family:"Fraunces",serif; font-weight:500; font-size:clamp(25px,4vw,36px); margin:0; letter-spacing:-.01em}
+  .part .rule{flex:1; height:1px; background:linear-gradient(90deg,var(--line),transparent)}
+  .intro{color:var(--muted); margin:6px 0 0; max-width:72ch}
+
+  .steps{position:relative; margin:24px 0 0; padding-left:34px}
+  .steps::before{content:""; position:absolute; left:9px; top:6px; bottom:6px; width:2px; background:linear-gradient(180deg,var(--ember),rgba(255,125,59,.15) 75%,transparent)}
+  .step{position:relative; padding:0 0 32px}
+  .step::before{content:""; position:absolute; left:-33px; top:4px; width:18px; height:18px; border-radius:50%;
+    background:radial-gradient(circle at 50% 40%,var(--ember-2),var(--ember)); box-shadow:var(--glow)}
+  .step h3{font-size:19px; margin:0 0 4px; letter-spacing:-.01em}
+  .step .tag{font-family:"JetBrains Mono",monospace; font-size:11px; color:var(--steel); letter-spacing:.12em; text-transform:uppercase}
+  .step p{margin:6px 0 0; color:var(--muted)}
+  .step p .why,.step b{color:var(--ink)} .step b{font-weight:600}
+  .step em{color:var(--ember-2); font-style:normal}
+
+  /* terminal */
+  .term{background:#070a0e; border:1px solid var(--line); border-radius:12px; padding:13px 15px; margin:12px 0 0; overflow-x:auto}
+  .term code{font-family:"JetBrains Mono",monospace; font-size:12.5px; line-height:1.75; color:#cdd6e4; white-space:pre; display:block}
+  .term .p{color:var(--ember)} .term .o{color:var(--faint); font-style:italic}
+
+  /* code */
+  pre{margin:12px 0 0; background:linear-gradient(180deg,#0a0c11,#0b0e14); border:1px solid var(--line); border-radius:12px; padding:13px 15px; overflow-x:auto}
+  pre code{font-family:"JetBrains Mono",monospace; font-size:12.5px; line-height:1.7; color:#cdd6e4}
+  .c-com{color:var(--faint); font-style:italic} .c-key{color:var(--ember)} .c-str{color:var(--green)} .c-fn{color:var(--steel)}
+  :not(pre)>code{background:var(--bg2); border:1px solid var(--line); padding:1px 6px; border-radius:6px; font-size:.85em; color:var(--ember-2)}
+
+  /* file change list */
+  .files{list-style:none; padding:0; margin:12px 0 0; border:1px solid var(--line); border-radius:12px; overflow:hidden}
+  .files li{font-family:"JetBrains Mono",monospace; font-size:12.5px; padding:7px 14px; color:var(--muted); border-top:1px solid var(--line); display:flex; gap:10px; align-items:baseline}
+  .files li:first-child{border-top:none}
+  .files .m{flex:0 0 auto; font-weight:700; width:14px} .files .add{color:var(--green)} .files .mod{color:var(--steel)} .files .del{color:var(--red)}
+  .files .path{color:var(--ink)} .files .note{color:var(--faint)}
+
+  .lesson{margin:13px 0 0; border-left:3px solid var(--ember); background:linear-gradient(90deg,rgba(255,125,59,.08),transparent); padding:10px 14px; border-radius:0 10px 10px 0}
+  .lesson .lt{font-family:"JetBrains Mono",monospace; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--ember)}
+  .lesson p{margin:3px 0 0; color:var(--ink); font-size:14.5px}
+  .lesson.steel{border-color:var(--steel); background:linear-gradient(90deg,rgba(90,169,255,.08),transparent)} .lesson.steel .lt{color:var(--steel)}
+
+  footer{margin:70px 0 90px; border-top:1px solid var(--line); padding-top:28px}
+  .sig{margin-top:18px; color:var(--faint); font-size:13px}
+
+  .reveal{opacity:0; transform:translateY(16px); transition:opacity .6s ease-out, transform .6s ease-out}
+  .reveal.in{opacity:1; transform:none}
+  @media (prefers-reduced-motion:reduce){.reveal{opacity:1; transform:none; transition:none}}
+  @media print{.reveal{opacity:1 !important; transform:none !important} nav.toc{display:none}}
+</style>
+</head>
+<body>
+
+<header class="wrap reveal">
+  <div class="kick">Complete build log · every command, file & decision</div>
+  <h1>Forging <span class="spark">Blacksmith</span></h1>
+  <p class="lede">From a broken static mockup to a live AI-agent playground — text chat, a tool store, RAG, multi-agent reasoning, voice, and a downloadable backend. This is the whole journey, in order: what was run, what changed, and why.</p>
+  <div class="chips">
+    <span class="chip"><b>Python</b> 3.14 · uv</span>
+    <span class="chip"><b>Django 5</b> + Channels</span>
+    <span class="chip"><b>Groq</b> LLM/STT/TTS</span>
+    <span class="chip"><b>LangGraph</b></span>
+    <span class="chip"><b>fastembed</b></span>
+    <span class="chip"><b>fastrtc</b></span>
+    <span class="chip">uvicorn</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#p0">0 · Recon</a>
+    <a href="#env">Env</a>
+    <a href="#p1">1 · Backend</a>
+    <a href="#audit">Audit</a>
+    <a href="#p2">2 · RAG</a>
+    <a href="#p3">3 · Multi-agent</a>
+    <a href="#design">Design</a>
+    <a href="#p4">4 · Voice</a>
+    <a href="#live">Live test</a>
+    <a href="#ui">UI bugs</a>
+    <a href="#cmds">All commands</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <!-- PHASE 0 -->
+  <div class="part reveal" id="p0"><span class="num">PHASE 0</span><h2>Recon &amp; the plan</h2><span class="rule"></span></div>
+  <p class="intro reveal">Before code: read what exists, ground the unknowns in real docs, lock decisions.</p>
+  <section class="steps">
+    <div class="step reveal">
+      <span class="tag">read the repo</span>
+      <h3>Looked at every file first</h3>
+      <p>Five files: a landing page, an app mockup, cosmetic JS, CSS, and an empty <code>server.py</code>. The app's <code>index.html</code> had a <em>broken &lt;head&gt;</em> and a duplicated block. Nothing was wired to a backend.</p>
+      <div class="term"><code><span class="p">$</span> ls
+<span class="o">README.md  index.html  main.html  script.js  styles.css  server.py</span></code></div>
+      <div class="lesson"><div class="lt">Why first</div><p>You can't fix or extend what you haven't read. Recon decides the plan.</p></div>
+    </div>
+    <div class="step reveal">
+      <span class="tag">context7 MCP</span>
+      <h3>Pulled current docs for the risky parts</h3>
+      <p>Training data drifts. <span class="why">Fetched live docs for fastrtc, the Groq SDK, and LangGraph</span> — the three pieces most likely to have changed APIs.</p>
+      <div class="lesson"><div class="lt">Finding that shaped everything</div><p>fastrtc only mounts on <b>FastAPI</b>; Groq has <b>no embeddings API</b>; LangGraph ships <code>create_react_agent</code> + supervisor. Each fact became a design decision.</p></div>
+    </div>
+    <div class="step reveal">
+      <span class="tag">decisions</span>
+      <h3>Four questions, then a phased plan</h3>
+      <p>Locked: <b>phased</b> build (ship each stage), <b>local embeddings</b> (no second key), <b>voice last</b> (riskiest), <b>fix the existing UI</b> (don't rebuild).</p>
+      <div class="lesson steel"><div class="lt">Why phased</div><p>Each phase runs on its own. If voice explodes, you still have a working text playground. Risk stays contained.</p></div>
+    </div>
+  </section>
+
+  <!-- ENV -->
+  <div class="part reveal" id="env"><span class="num">SETUP</span><h2>The environment</h2><span class="rule"></span></div>
+  <section class="steps">
+    <div class="step reveal">
+      <span class="tag">interpreter check</span>
+      <h3>Only Python 3.14 — note the risk</h3>
+      <p>3.14 is brand-new; ML wheels lag. <span class="why">Phase 1 deps are pure-Python (fine); flagged fastembed/fastrtc as wheel risks to confirm later.</span> No <code>GROQ_API_KEY</code> yet — noted, kept building.</p>
+      <div class="term"><code><span class="p">$</span> python --version        <span class="o"># Python 3.14.4 — the only interpreter</span>
+<span class="p">$</span> py -0p                  <span class="o"># confirms: no 3.11/3.12 fallback</span></code></div>
+    </div>
+    <div class="step reveal">
+      <span class="tag">uv</span>
+      <h3>Virtualenv + deps with uv</h3>
+      <p>Switched from <code>python -m venv</code> to <b>uv</b> (much faster installs).</p>
+      <div class="term"><code><span class="p">$</span> uv venv --python 3.14 .venv
+<span class="p">$</span> uv pip install --python .venv/Scripts/python.exe \
+      Django channels langgraph langgraph-supervisor langchain-groq \
+      groq httpx ddgs wikipedia Jinja2 python-dotenv pytest pytest-django</code></div>
+      <div class="lesson"><div class="lt">Why uv</div><p>Resolves and installs in seconds, not minutes. Same <code>requirements.txt</code>, far less waiting.</p></div>
+    </div>
+  </section>
+
+  <!-- PHASE 1 -->
+  <div class="part reveal" id="p1"><span class="num">PHASE 1</span><h2>Backend, CRUD, live chat, export</h2><span class="rule"></span></div>
+  <p class="intro reveal">The big phase. A Django project, the data model, a JSON API, the Tool Store, the Groq agent, a streaming WebSocket, a code exporter, and the rewired frontend.</p>
+  <section class="steps">
+
+    <div class="step reveal">
+      <span class="tag">project scaffold</span>
+      <h3>Stood up the Django ASGI project</h3>
+      <p>Moved the mockup into <code>static/</code>, deleted the empty <code>server.py</code>, wrote the project core.</p>
+      <ul class="files">
+        <li><span class="m add">+</span><span class="path">manage.py · blacksmith/{settings,asgi,routing,urls}.py</span></li>
+        <li><span class="m add">+</span><span class="path">requirements.txt · .env.example · .gitignore</span></li>
+        <li><span class="m mod">~</span><span class="path">static/*.html,css,js</span> <span class="note">moved from root</span></li>
+        <li><span class="m del">−</span><span class="path">server.py</span> <span class="note">empty, unused</span></li>
+      </ul>
+      <div class="lesson"><div class="lt">Why ASGI from line one</div><p>WebSockets and voice need ASGI. Starting there avoids a painful WSGI→ASGI migration later.</p></div>
+    </div>
+
+    <div class="step reveal">
+      <span class="tag">models.py</span>
+      <h3>Modeled the nouns</h3>
+      <p>An agent is a row; its tools and documents are child rows. <span class="why">Plain CRUD — the part you already know.</span></p>
+      <pre><code><span class="c-key">class</span> <span class="c-fn">Agent</span>(models.Model):
+    name = models.CharField(max_length=200)
+    model = models.CharField(default=<span class="c-str">"llama-3.3-70b-versatile"</span>)
+    system_prompt = models.TextField()
+    pattern = models.CharField(default=<span class="c-str">"single"</span>)   <span class="c-com"># react/reflect/debate/self_spawn</span>
+
+<span class="c-key">class</span> <span class="c-fn">ToolConfig</span>(models.Model):
+    agent = models.ForeignKey(Agent, related_name=<span class="c-str">"tools"</span>, on_delete=models.CASCADE)
+    kind = models.CharField(); config = models.JSONField(default=dict)</code></pre>
+      <div class="term"><code><span class="p">$</span> python manage.py makemigrations && python manage.py migrate
+<span class="o"># Agent, ToolConfig, ChatSession, Message, Document, Chunk created</span></code></div>
+    </div>
+
+    <div class="step reveal">
+      <span class="tag">views.py · serializers.py · urls.py</span>
+      <h3>CRUD as plain JSON views (no DRF)</h3>
+      <p>Functions returning <code>JsonResponse</code>, <code>@csrf_exempt</code> for the token-less dev API. <span class="why">Zero extra dependencies.</span></p>
+      <ul class="files">
+        <li><span class="m add">+</span><span class="path">agents/views.py</span> <span class="note">CRUD, run, export</span></li>
+        <li><span class="m add">+</span><span class="path">agents/serializers.py</span> <span class="note">plain dict builders</span></li>
+        <li><span class="m add">+</span><span class="path">agents/urls.py</span> <span class="note">/api/agents/…</span></li>
+      </ul>
+      <div class="lesson"><div class="lt">Why no DRF</div><p>DRF earns its weight with auth, pagination, schemas. A demo has none of those. Less code to read at 3am.</p></div>
+    </div>
+
+    <div class="step reveal">
+      <span class="tag">tools.py</span>
+      <h3>The Tool Store — functions + a config-driven builder</h3>
+      <p>Calculator (safe AST, never <code>eval</code>), Wikipedia, Weather (open-meteo, no key), Web Search, custom HTTP. One builder turns rows into tools — reused later by the exporter.</p>
+      <pre><code><span class="c-key">def</span> <span class="c-fn">build_tools_from_configs</span>(configs):   <span class="c-com"># one source of truth</span>
+    <span class="c-key">return</span> [_STATIC_TOOLS[c[<span class="c-str">"kind"</span>]] <span class="c-key">if</span> c[<span class="c-str">"kind"</span>] <span class="c-key">in</span> _STATIC_TOOLS
+            <span class="c-key">else</span> _make_http_tool(c) <span class="c-key">for</span> c <span class="c-key">in</span> configs <span class="c-key">if</span> c[<span class="c-str">"enabled"</span>]]</code></pre>
+      <div class="lesson"><div class="lt">Security</div><p>User text reaching a calculator means parsing the AST and whitelisting operators. <code>eval()</code> would be remote code execution.</p></div>
+    </div>
+
+    <div class="step reveal">
+      <span class="tag">runner.py</span>
+      <h3>The agent — Groq via LangGraph</h3>
+      <p>Build the graph from the row at call time, so edits apply on the next turn. A streaming generator feeds the socket token by token.</p>
+      <pre><code><span class="c-key">def</span> <span class="c-fn">build_agent</span>(agent, extra_system=<span class="c-str">""</span>):
+    <span class="c-key">return</span> create_react_agent(ChatGroq(model=agent.model),
+                              build_tools(agent), prompt=agent.system_prompt + extra_system)</code></pre>
+    </div>
+
+    <div class="step reveal">
+      <span class="tag">management/commands/</span>
+      <h3>Five CLI commands — browserless control</h3>
+      <p>Everything the UI does, from a terminal.</p>
+      <div class="term"><code><span class="p">$</span> python manage.py create_agent --name Bob --model llama-3.3-70b-versatile
+<span class="p">$</span> python manage.py add_tool 1 calculator
+<span class="p">$</span> python manage.py run_agent 1 <span class="c-str">"what is 2+2?"</span>
+<span class="p">$</span> python manage.py ingest_doc 1 notes.pdf
+<span class="p">$</span> python manage.py export_agent 1 --out bob.zip</code></div>
+      <div class="lesson steel"><div class="lt">Why commands</div><p>The user asked for them — and they make the whole system scriptable and testable without a browser.</p></div>
+    </div>
+
+    <div class="step reveal">
+      <span class="tag">playground/consumers.py</span>
+      <h3>The leap past CRUD — a live WebSocket</h3>
+      <p>A normal view answers once. <span class="why">Live streaming + "every tab updates instantly" needs a socket that stays open</span> (Channels). Two message types: <code>chat</code> (stream tokens) and <code>config_update</code> (persist + broadcast).</p>
+      <pre><code><span class="c-key">async def</span> <span class="c-fn">receive</span>(self, text_data):
+    msg = json.loads(text_data)
+    <span class="c-key">if</span> msg[<span class="c-str">"type"</span>] == <span class="c-str">"chat"</span>:
+        <span class="c-key">async for</span> ev <span class="c-key">in</span> stream_graph(graph, msg[<span class="c-str">"message"</span>]):
+            <span class="c-key">await</span> self.send(json.dumps(ev))</code></pre>
+      <div class="lesson"><div class="lt">Mental model</div><p>HTTP is a letter; WebSocket is a phone call. Token streaming and live config are calls.</p></div>
+    </div>
+
+    <div class="step reveal">
+      <span class="tag">the async trap</span>
+      <h3>ORM inside async = crash</h3>
+      <p>Querying the DB in an async consumer throws <code>SynchronousOnlyOperation</code>. <span class="why">Do all ORM in one wrapped call, return a built graph, then stream.</span></p>
+      <pre><code><span class="c-key">@database_sync_to_async</span>
+<span class="c-key">def</span> <span class="c-fn">_prepare</span>(self, agent_id, query):
+    <span class="c-key">return</span> build_agent(Agent.objects.get(pk=agent_id))   <span class="c-com"># ORM here only</span></code></pre>
+    </div>
+
+    <div class="step reveal">
+      <span class="tag">exporter/</span>
+      <h3>Download the exact backend (the killer feature)</h3>
+      <p>Render the session into a standalone FastAPI project and zip it — config, the <em>same</em> tools file, a README. Portable, sharable, no Django needed to run it.</p>
+      <ul class="files">
+        <li><span class="m add">+</span><span class="path">exporter/render.py</span></li>
+        <li><span class="m add">+</span><span class="path">exporter/templates/{main.py,requirements.txt,README.md}.j2</span></li>
+      </ul>
+      <div class="lesson"><div class="lt">DRY</div><p>The export ships <code>agents/tools.py</code> verbatim and imports the same builder. One behavior, two homes.</p></div>
+    </div>
+
+    <div class="step reveal">
+      <span class="tag">static/index.html · script.js</span>
+      <h3>Fixed the broken UI and wired it</h3>
+      <p>Repaired the malformed <code>&lt;head&gt;</code> + duplicate IDs, turned the provider dropdown into a Groq model picker, then wrote the JS that talks to the backend (REST + the streaming socket).</p>
+      <div class="term"><code><span class="p">$</span> python manage.py check        <span class="o"># 0 issues</span>
+<span class="p">$</span> python -m pytest -q            <span class="o"># 10 passed, 1 skipped (live Groq)</span></code></div>
+    </div>
+  </section>
+
+  <!-- AUDIT -->
+  <div class="part reveal" id="audit"><span class="num">CLEANUP</span><h2>Over-engineering audit</h2><span class="rule"></span></div>
+  <section class="steps">
+    <div class="step reveal">
+      <span class="tag">cut dead weight</span>
+      <h3>Deleted what nothing used</h3>
+      <p>Ran a complexity audit and removed ~55 lines of dead code before it could rot.</p>
+      <ul class="files">
+        <li><span class="m del">−</span><span class="path">astream_agent()</span> <span class="note">no caller</span></li>
+        <li><span class="m del">−</span><span class="path">WSGI_APPLICATION, MEDIA_* settings</span> <span class="note">unused</span></li>
+        <li><span class="m del">−</span><span class="path">3-provider API-key modal + api-warning</span> <span class="note">keys are server-side now</span></li>
+      </ul>
+      <div class="lesson"><div class="lt">Why now</div><p>Dead code read as real code later. Cheapest time to delete is the moment it goes unused.</p></div>
+    </div>
+  </section>
+
+  <!-- PHASE 2 -->
+  <div class="part reveal" id="p2"><span class="num">PHASE 2</span><h2>RAG — your docs in the answer</h2><span class="rule"></span></div>
+  <section class="steps">
+    <div class="step reveal">
+      <span class="tag">install + verify wheels</span>
+      <h3>Confirmed the 3.14 wheel risk was clear</h3>
+      <div class="term"><code><span class="p">$</span> uv pip install fastembed pypdf python-docx numpy
+<span class="p">$</span> python -c <span class="c-str">"import fastembed, onnxruntime; print('ok')"</span>   <span class="o"># imports on 3.14 ✓</span></code></div>
+    </div>
+    <div class="step reveal">
+      <span class="tag">rag/ingest.py · retrieve.py</span>
+      <h3>Chunk → embed locally → cosine</h3>
+      <p>Upload, split, embed with fastembed, store vectors as bytes. Retrieval injects the top-k chunks into the prompt.</p>
+      <ul class="files">
+        <li><span class="m add">+</span><span class="path">rag/ingest.py · rag/retrieve.py · rag/views.py</span></li>
+        <li><span class="m mod">~</span><span class="path">agents/runner.py</span> <span class="note">prepend retrieved context</span></li>
+        <li><span class="m mod">~</span><span class="path">static/script.js</span> <span class="note">wire upload</span></li>
+      </ul>
+      <div class="term"><code><span class="p">$</span> python -m pytest tests/test_rag.py -q   <span class="o"># 4 passed (downloads model once)</span></code></div>
+      <div class="lesson"><div class="lt">Why local</div><p>Groq has no embeddings endpoint. fastembed (ONNX, ~50MB) keeps RAG key-free and offline.</p></div>
+    </div>
+  </section>
+
+  <!-- PHASE 3 -->
+  <div class="part reveal" id="p3"><span class="num">PHASE 3</span><h2>Multi-agent reasoning</h2><span class="rule"></span></div>
+  <section class="steps">
+    <div class="step reveal">
+      <span class="tag">multiagent/patterns.py</span>
+      <h3>Reasoning styles = graph shapes</h3>
+      <p>One model, different wiring: ReAct, Reflect (draft→critique→revise), Debate (two sides + judge), Self-spawn (a supervisor delegating to worker agents).</p>
+      <pre><code>g = StateGraph(MessagesState)
+g.add_node(<span class="c-str">"generate"</span>, generate); g.add_node(<span class="c-str">"reflect"</span>, reflect); g.add_node(<span class="c-str">"revise"</span>, revise)
+g.add_edge(START,<span class="c-str">"generate"</span>); g.add_edge(<span class="c-str">"generate"</span>,<span class="c-str">"reflect"</span>); g.add_edge(<span class="c-str">"reflect"</span>,<span class="c-str">"revise"</span>)</code></pre>
+      <ul class="files">
+        <li><span class="m mod">~</span><span class="path">static/index.html</span> <span class="note">pattern dropdown</span></li>
+        <li><span class="m mod">~</span><span class="path">static/script.js</span> <span class="note">node-labeled streaming</span></li>
+      </ul>
+      <div class="term"><code><span class="p">$</span> python -m pytest tests/test_patterns.py -q   <span class="o"># 4 passed (graph topology, dummy key)</span></code></div>
+      <div class="lesson steel"><div class="lt">Insight</div><p>A "smarter" answer is often a better-shaped loop around a normal model — not a bigger model.</p></div>
+    </div>
+  </section>
+
+  <!-- DESIGN -->
+  <div class="part reveal" id="design"><span class="num">DESIGN</span><h2>Applied a token design system</h2><span class="rule"></span></div>
+  <section class="steps">
+    <div class="step reveal">
+      <span class="tag">styles.css</span>
+      <h3>Swapped raw colors for semantic tokens</h3>
+      <p>Given a design spec (dark-first, Inter, blue accents, WCAG 2.2 AA), I moved the whole app onto CSS variables — change a token, restyle everything. Added <code>:focus-visible</code> rings and <code>prefers-reduced-motion</code>.</p>
+      <ul class="files">
+        <li><span class="m mod">~</span><span class="path">static/styles.css</span> <span class="note">tokens, radius/space/shadow, a11y</span></li>
+        <li><span class="m mod">~</span><span class="path">static/index.html</span> <span class="note">default to dark</span></li>
+      </ul>
+      <div class="lesson"><div class="lt">Why tokens</div><p>The whole UI reads <code>var(--primary)</code>. One edit re-themes the app — no find-and-replace across files.</p></div>
+    </div>
+  </section>
+
+  <!-- PHASE 4 -->
+  <div class="part reveal" id="p4"><span class="num">PHASE 4</span><h2>Voice — and the hardest bug</h2><span class="rule"></span></div>
+  <section class="steps">
+    <div class="step reveal">
+      <span class="tag">install</span>
+      <h3>fastrtc installed — and then crashed</h3>
+      <p>aiortc/av wheels built fine on 3.14. But constructing a fastrtc <code>Stream</code> under the app threw a cryptic error.</p>
+      <div class="term"><code><span class="p">$</span> uv pip install fastrtc
+<span class="p">$</span> python -c <span class="c-str">"from fastrtc import Stream; Stream(...)"</span>
+<span class="o">AttributeError: __provides__        # only when Django/Channels was already imported</span></code></div>
+    </div>
+    <div class="step reveal">
+      <span class="tag">the diagnosis</span>
+      <h3>Bisected it to one dependency</h3>
+      <p>Standalone, <code>Stream()</code> worked. With Channels loaded, it crashed. <span class="why">The culprit: <code>daphne</code> → <code>twisted</code> → <code>zope.interface</code>, which breaks <code>gradio</code> (a fastrtc dep) on Python 3.14.</span> Channels alone never imports twisted.</p>
+      <div class="term"><code><span class="o"># test with vs without daphne in INSTALLED_APPS:</span>
+<span class="p">$</span> python -c <span class="c-str">"...django.setup() WITHOUT daphne... Stream(...)"</span>   <span class="o"># Stream OK ✓</span></code></div>
+      <div class="lesson"><div class="lt">War story</div><p>The fix: <b>drop daphne, run with uvicorn.</b> uvicorn serves HTTP + WebSocket + voice in one ASGI process, and never pulls twisted.</p></div>
+    </div>
+    <div class="step reveal">
+      <span class="tag">voice/stream.py · asgi.py</span>
+      <h3>Two frameworks, one process</h3>
+      <p>fastrtc only speaks FastAPI, so it's a sub-app mounted by path. Switching off daphne meant static files no longer auto-served — added an explicit route.</p>
+      <pre><code><span class="c-key">async def</span> <span class="c-fn">http_app</span>(scope, receive, send):
+    <span class="c-key">if</span> scope[<span class="c-str">"path"</span>].startswith(<span class="c-str">"/voice"</span>):
+        <span class="c-key">await</span> voice_app(scope, receive, send)      <span class="c-com"># FastAPI + fastrtc</span>
+    <span class="c-key">else</span>:
+        <span class="c-key">await</span> django_asgi_app(scope, receive, send)</code></pre>
+      <ul class="files">
+        <li><span class="m add">+</span><span class="path">voice/stream.py · static/voice.js</span> <span class="note">Groq STT/TTS + WebRTC client</span></li>
+        <li><span class="m mod">~</span><span class="path">blacksmith/asgi.py · urls.py · settings.py</span> <span class="note">dispatch, static route, drop daphne</span></li>
+        <li><span class="m mod">~</span><span class="path">requirements.txt</span> <span class="note">daphne → uvicorn</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- LIVE -->
+  <div class="part reveal" id="live"><span class="num">GO LIVE</span><h2>Key in — real Groq calls</h2><span class="rule"></span></div>
+  <section class="steps">
+    <div class="step reveal">
+      <span class="tag">live verification</span>
+      <h3>Tested every feature against real Groq</h3>
+      <div class="term"><code><span class="p">$</span> python -m pytest tests/test_runner_live.py -q   <span class="o"># calc agent → 42 ✓</span>
+<span class="p">$</span> python manage.py run_agent 3 <span class="c-str">"(123*7)+5, use calculator"</span>   <span class="o"># 866 ✓</span>
+<span class="p">$</span> python manage.py ingest_doc 3 secret.txt
+<span class="p">$</span> python manage.py run_agent 3 <span class="c-str">"secret code?"</span>   <span class="o"># ORANGE-FALCON-99 ✓ (RAG)</span></code></div>
+    </div>
+    <div class="step reveal">
+      <span class="tag">export bug</span>
+      <h3>Booted the exported zip — found a template bug</h3>
+      <p>The standalone backend's <code>/chat</code> worked, but <code>/</code> returned 500. <span class="why">The Jinja template emitted JS <code>true</code> instead of Python <code>True</code>.</span> Fixed + added a regression test.</p>
+      <pre><code><span class="c-com">- "rag": {{ "true" if has_rag else "false" }}   ← invalid Python</span>
+<span class="c-str">+ "rag": {{ "True" if has_rag else "False" }}</span></code></pre>
+      <div class="lesson"><div class="lt">Lesson</div><p>Generated code needs the <em>target</em> language's literals. A syntax check passes <code>true</code> (it's a valid name) — only running it reveals the bug.</p></div>
+    </div>
+  </section>
+
+  <!-- UI BUGS -->
+  <div class="part reveal" id="ui"><span class="num">UI HUNT</span><h2>The bugs a browser found</h2><span class="rule"></span></div>
+  <p class="intro reveal">Drove the real page with Playwright. The console and a few measurements told the whole story.</p>
+  <section class="steps">
+    <div class="step reveal">
+      <span class="tag">404 on the bundle</span>
+      <h3>"Upload not working" was really "no JS at all"</h3>
+      <p>The page linked <code>script.js</code> (relative). Served at <code>/</code>, the browser fetched <code>/script.js</code> → 404. <span class="why">No JS = dead upload, dead chat, dead everything.</span></p>
+      <pre><code><span class="c-com">- &lt;script src="script.js"&gt;        ← 404 at "/"</span>
+<span class="c-str">+ &lt;script src="/static/script.js"&gt; ← absolute, always resolves</span></code></pre>
+      <div class="lesson"><div class="lt">Debug move</div><p>Silent broken UI? Open the console first. A 404 on your bundle explains everything at once.</p></div>
+    </div>
+    <div class="step reveal">
+      <span class="tag">layout + cache</span>
+      <h3>An unclosed div, and a fix that wouldn't show</h3>
+      <p>A missing <code>&lt;/div&gt;</code> from the old mockup swallowed the footer — Save/Download scrolled away, and a phantom scrollbar appeared. Fixed the markup and the panel overflow. Then the CSS fix wouldn't appear: it was <em>cached</em>.</p>
+      <pre><code>resp[<span class="c-str">"Cache-Control"</span>] = <span class="c-str">"no-store"</span>   <span class="c-com"># dev: serve fresh assets</span></code></pre>
+      <ul class="files">
+        <li><span class="m mod">~</span><span class="path">static/index.html</span> <span class="note">close div, absolute asset paths</span></li>
+        <li><span class="m mod">~</span><span class="path">static/styles.css</span> <span class="note">panel overflow, slim scrollbars</span></li>
+        <li><span class="m mod">~</span><span class="path">blacksmith/urls.py</span> <span class="note">no-store on assets</span></li>
+      </ul>
+      <div class="lesson"><div class="lt">Two lessons</div><p>Validate HTML — one missing tag breaks layout silently. And when a CSS fix "doesn't apply," suspect the cache before your code.</p></div>
+    </div>
+    <div class="step reveal">
+      <span class="tag">proof</span>
+      <h3>Upload, confirmed end-to-end</h3>
+      <p>Drove the real file chooser; the handler created an agent, posted the file, and showed the result.</p>
+      <div class="term"><code><span class="o"># browser, after the fixes:</span>
+rag-docs: <span class="c-str">"✓ uitest.txt (1 chunks)"</span>   <span class="o"># works ✓</span></code></div>
+    </div>
+  </section>
+
+  <!-- COMMANDS -->
+  <div class="part reveal" id="cmds"><span class="num">APPENDIX</span><h2>Every command, in order</h2><span class="rule"></span></div>
+  <section class="steps">
+    <div class="step reveal">
+      <span class="tag">copy-paste</span>
+      <h3>From empty folder to running app</h3>
+      <div class="term"><code><span class="o"># 1 · environment</span>
+<span class="p">$</span> uv venv --python 3.14 .venv
+<span class="p">$</span> uv pip install --python .venv/Scripts/python.exe -r requirements.txt
+
+<span class="o"># 2 · database</span>
+<span class="p">$</span> python manage.py makemigrations
+<span class="p">$</span> python manage.py migrate
+
+<span class="o"># 3 · sanity + tests</span>
+<span class="p">$</span> python manage.py check
+<span class="p">$</span> python -m pytest -q              <span class="o"># 21 passed, 1 skipped (live needs key)</span>
+
+<span class="o"># 4 · configure an agent from the CLI</span>
+<span class="p">$</span> python manage.py create_agent --name Bob
+<span class="p">$</span> python manage.py add_tool 1 calculator
+<span class="p">$</span> python manage.py ingest_doc 1 notes.pdf
+<span class="p">$</span> python manage.py run_agent 1 <span class="c-str">"hello"</span>
+<span class="p">$</span> python manage.py export_agent 1 --out bob.zip
+
+<span class="o"># 5 · run it  (uvicorn, NOT runserver — ASGI for WebSocket + voice)</span>
+<span class="p">$</span> python -m uvicorn blacksmith.asgi:application --reload</code></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="wrap reveal">
+  <p class="sig">Recon → plan → CRUD → sockets → RAG → graphs → design → voice → live test → browser bug-hunt. Models you know, plus the parts that make it live. Forge your own.</p>
+</footer>
+
+<script>
+  const reveals = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es)=>{
+      es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }});
+    },{threshold:.1, rootMargin:'0px 0px -40px 0px'});
+    reveals.forEach(el=>io.observe(el));
+  } else { reveals.forEach(el=>el.classList.add('in')); }
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+"""Streamlit chat UI for {{ agent_name }} (exported from Blacksmith).
+
+Self-contained — builds the agent from config.json + tools.py, no server needed.
+
+Run:
+    pip install -r requirements.txt
+    cp .env.example .env        # add your GROQ_API_KEY
+    streamlit run app.py
+"""
+import json
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+import streamlit as st
+from langchain_groq import ChatGroq
+from langgraph.prebuilt import create_react_agent
+
+from tools import build_tools_from_configs
+{% if has_rag %}from retrieve import retrieve_context{% endif %}
+
+CONFIG = json.load(open("config.json", encoding="utf-8"))
+
+
+@st.cache_resource
+def _model_and_tools():
+    model = ChatGroq(model=CONFIG["model"], api_key=os.environ["GROQ_API_KEY"])
+    return model, build_tools_from_configs(CONFIG["tools"])
+
+
+def _reply(message, history):
+    model, tools = _model_and_tools()
+    system = CONFIG.get("system_prompt") or "You are a helpful assistant."
+{% if has_rag %}
+    ctx = retrieve_context(message)
+    if ctx:
+        system = system + "\n\n" + ctx
+{% endif %}
+    agent = create_react_agent(model, tools, prompt=system)
+    msgs = [{"role": m["role"], "content": m["content"]} for m in history]
+    msgs.append({"role": "user", "content": message})
+    result = agent.invoke({"messages": msgs})
+    final = result["messages"][-1]
+    return getattr(final, "content", str(final))
+
+
+st.set_page_config(page_title=CONFIG["name"], page_icon="🛠️")
+st.title(CONFIG["name"])
+st.caption(
+    "Model: " + CONFIG["model"]
+    + " · Tools: " + (", ".join(t["kind"] for t in CONFIG["tools"]) or "none")
+)
+
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+
+for m in st.session_state.messages:
+    st.chat_message(m["role"]).write(m["content"])
+
+if prompt := st.chat_input("Message"):
+    st.session_state.messages.append({"role": "user", "content": prompt})
+    st.chat_message("user").write(prompt)
+    with st.chat_message("assistant"):
+        with st.spinner("Thinking…"):
+            try:
+                answer = _reply(prompt, st.session_state.messages[:-1])
+            except Exception as exc:  # surface errors in the UI
+                answer = f"Error: {exc}"
+            st.write(answer)
+    st.session_state.messages.append({"role": "assistant", "content": answer})

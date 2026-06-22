@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>BlackSmith</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%A8%3C/text%3E%3C/svg%3E"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet"/>
+<link href="/static/styles.css?v=3" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+</head>
+<body>
+<div class="flex h-screen overflow-hidden" id="app-container">
+<aside class="relative flex flex-col p-4 bg-[var(--surface)] border-r border-[var(--border-color)] resizable-panel" style="width: 30%; min-width: 300px; max-width: 50%;">
+<header class="flex items-center justify-between mb-4 shrink-0">
+<h1 class="text-xl font-bold text-[var(--on-surface)]">BlackSmith</h1>
+<div class="flex items-center space-x-4">
+<button id="new-chat-top" title="New chat session" class="flex items-center space-x-2 text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] transition-colors">
+<span class="material-symbols-outlined">add</span>
+<span class="text-xs">New Chat</span>
+</button>
+</div>
+</header>
+<div class="flex-grow space-y-4 overflow-y-auto overflow-x-hidden pr-1">
+<div>
+<label class="text-xs font-medium text-[var(--on-surface-variant)]" for="name">Name</label>
+<input class="w-full p-2 mt-1 text-sm bg-[var(--secondary)] border border-[var(--border-color)] rounded-md focus:ring-1 focus:ring-[var(--primary)] focus:border-[var(--primary)] placeholder:text-[var(--on-surface-variant)] text-[var(--on-surface)]" id="name" placeholder="e.g., Customer Support Agent" type="text"/>
+</div>
+<div>
+<label class="text-xs font-medium text-[var(--on-surface-variant)]" for="system-prompt">System Prompt</label>
+<textarea class="w-full p-2 mt-1 text-sm bg-[var(--secondary)] border border-[var(--border-color)] rounded-md focus:ring-1 focus:ring-[var(--primary)] focus:border-[var(--primary)] placeholder:text-[var(--on-surface-variant)] text-[var(--on-surface)]" id="system-prompt" placeholder="Define the agent's role..." rows="5"></textarea>
+<div class="flex items-center mt-2">
+  <input id="memory" name="memory" type="checkbox" class="h-4 w-4 text-[var(--primary)] border-gray-300 rounded focus:ring-[var(--primary)]">
+  <label for="memory" class="ml-2 text-sm text-[var(--on-surface-variant)]">Enable Memory</label>
+</div>
+</div>
+<div>
+<label class="text-xs font-medium text-[var(--on-surface-variant)]" for="provider-select">Provider</label>
+<div class="relative mt-1">
+<select id="provider-select" class="w-full p-2 text-sm bg-[var(--secondary)] border border-[var(--border-color)] rounded-md appearance-none text-[var(--on-surface)] focus:ring-1 focus:ring-[var(--primary)] focus:border-[var(--primary)]">
+<option value="groq">Groq</option>
+<option value="openai">OpenAI</option>
+<option value="anthropic">Anthropic</option>
+<option value="openai_compat">OpenAI-compatible</option>
+</select>
+<div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none text-[var(--on-surface-variant)]">
+<span class="material-symbols-outlined">expand_more</span>
+</div>
+</div>
+<input id="model-input" value="llama-3.3-70b-versatile" class="w-full p-2 mt-2 text-sm bg-[var(--secondary)] border border-[var(--border-color)] rounded-md focus:ring-1 focus:ring-[var(--primary)] focus:border-[var(--primary)] text-[var(--on-surface)] placeholder:text-[var(--on-surface-variant)]" placeholder="Model name"/>
+<input id="api-key-input" type="password" autocomplete="off" class="w-full p-2 mt-2 text-sm bg-[var(--secondary)] border border-[var(--border-color)] rounded-md focus:ring-1 focus:ring-[var(--primary)] focus:border-[var(--primary)] text-[var(--on-surface)] placeholder:text-[var(--on-surface-variant)]" placeholder="API key (blank = server Groq key)"/>
+<input id="base-url-input" class="hidden w-full p-2 mt-2 text-sm bg-[var(--secondary)] border border-[var(--border-color)] rounded-md focus:ring-1 focus:ring-[var(--primary)] focus:border-[var(--primary)] text-[var(--on-surface)] placeholder:text-[var(--on-surface-variant)]" placeholder="Base URL (e.g. https://openrouter.ai/api/v1)"/>
+<div id="key-hint" class="mt-1 text-xs text-[var(--on-surface-variant)]">Groq uses the server key if blank. Other providers: paste your key — saved with the agent, never shown back.</div>
+</div>
+<div class="mt-3">
+<label class="text-xs font-medium text-[var(--on-surface-variant)]" for="pattern-select">Agent Pattern</label>
+<div class="relative mt-1">
+<select id="pattern-select" class="w-full p-2 text-sm bg-[var(--secondary)] border border-[var(--border-color)] rounded-md appearance-none text-[var(--on-surface)] focus:ring-1 focus:ring-[var(--primary)] focus:border-[var(--primary)]">
+<option value="single">Single (ReAct)</option>
+<option value="reflect">Reflect (self-critique)</option>
+<option value="debate">Debate (multi-agent)</option>
+<option value="self_spawn">Self-spawning supervisor</option>
+</select>
+<div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none text-[var(--on-surface-variant)]">
+<span class="material-symbols-outlined">expand_more</span>
+</div>
+</div>
+</div>
+<div>
+<input class="hidden peer" id="rag-toggle" type="checkbox"/>
+<label class="flex items-center justify-between text-sm font-medium cursor-pointer text-[var(--on-surface-variant)] hover:text-[var(--on-surface)]" for="rag-toggle">
+<span>RAG</span>
+<span class="transition-transform transform material-symbols-outlined rotate-0 peer-checked:rotate-180">expand_more</span>
+</label>
+<div class="mt-2 accordion-content">
+<div class="flex justify-center px-4 py-4 border-2 border-[var(--border-color)] border-dashed rounded-md">
+<div class="space-y-1 text-center">
+<span class="text-3xl material-symbols-outlined text-[var(--on-surface-variant)]">upload_file</span>
+<div class="flex text-xs text-[var(--on-surface-variant)]">
+<label class="relative font-medium bg-[var(--surface)] rounded-md text-[var(--primary)] hover:text-teal-600 focus-within:outline-none" for="file-upload">
+<span>Upload docs</span>
+<input class="sr-only" id="file-upload" multiple="" name="file-upload" type="file"/>
+</label>
+<p class="pl-1">or drag &amp; drop</p>
+</div>
+<p class="text-xs text-gray-500">PDF, TXT, DOCX</p>
+</div>
+</div>
+</div>
+</div>
+<div>
+<input class="hidden peer" id="tools-toggle" type="checkbox"/>
+<label class="flex items-center justify-between text-sm font-medium cursor-pointer text-[var(--on-surface-variant)] hover:text-[var(--on-surface)]" for="tools-toggle">
+<span>Tools</span>
+<span class="transition-transform transform material-symbols-outlined rotate-0 peer-checked:rotate-180">expand_more</span>
+</label>
+<div class="mt-2 accordion-content">
+<div id="selected-tools" class="flex flex-wrap gap-2 mb-2">
+<!-- Selected tools will appear here -->
+</div>
+<div class="relative">
+<select class="w-full p-2 text-sm bg-[var(--secondary)] border border-[var(--border-color)] rounded-md appearance-none text-[var(--on-surface)]" id="tool-select">
+<option value="">Select a tool to add</option>
+<option value="Web Search">Web Search</option>
+<option value="Calculator">Calculator</option>
+<option value="API Connector">API Connector</option>
+<option value="Custom Tool">Custom Tool</option>
+<option value="Python Interpreter">Python Interpreter</option>
+</select>
+<div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none text-[var(--on-surface-variant)]">
+<span class="material-symbols-outlined">expand_more</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="flex flex-col pt-4 mt-auto space-y-2 shrink-0">
+<div class="flex items-center space-x-2">
+<button id="delete-agent" title="Delete agent" class="flex items-center justify-center p-2 text-sm font-semibold rounded-md text-[var(--accent-red)] hover:bg-[var(--secondary)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[var(--surface)] focus:ring-[var(--accent-red)] transition-all duration-200">
+<span class="material-symbols-outlined">delete</span>
+</button>
+<button id="new-chat" title="New chat session" class="flex items-center justify-center p-2 text-sm font-semibold rounded-md text-[var(--on-surface-variant)] hover:bg-[var(--secondary)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[var(--surface)] focus:ring-[var(--primary)] transition-all duration-200">
+<span class="material-symbols-outlined">refresh</span>
+</button>
+</div>
+<div class="flex space-x-2">
+<button id="download-agent" class="flex-1 flex items-center justify-center bg-[var(--secondary)] text-[var(--on-surface)] px-3 py-2 rounded-md font-semibold hover:bg-[#DDE2E6] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[var(--surface)] focus:ring-[var(--primary)] transition-all duration-200 text-sm">
+<span class="mr-2 material-symbols-outlined">download</span> Download
+        </button>
+<button id="save-agent" class="flex-1 bg-[var(--primary)] text-[var(--on-primary)] px-3 py-2 rounded-md font-semibold hover:bg-teal-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[var(--surface)] focus:ring-[var(--primary)] transition-all duration-200 group text-sm">
+<span class="group-active:hidden">Save</span>
+<span class="hidden group-active:flex items-center justify-center">
+<span class="mr-2 material-symbols-outlined">check_circle</span> Saved!
+            </span>
+</button>
+</div>
+</div>
+<div class="resize-handle"></div>
+</aside>
+<main class="relative flex flex-col flex-1 h-screen bg-[var(--background)]">
+<nav class="bg-[var(--surface)] border-b border-[var(--border-color)] p-4">
+<div class="flex items-center justify-between">
+<a href="/landing" title="Back to home" class="flex items-center gap-2 text-lg font-semibold text-[var(--on-surface)] hover:text-[var(--primary)] transition-colors"><span aria-hidden="true">🔨</span> BlackSmith</a>
+<div class="flex items-center space-x-4">
+<a href="#" id="settings-link" class="text-[var(--on-surface)] hover:text-[var(--primary)] transition-colors">Settings</a>
+<a href="#" id="help-link" class="text-[var(--on-surface)] hover:text-[var(--primary)] transition-colors">Help</a>
+<div id="mode-toggle" class="flex items-center gap-0.5 p-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border-color)]">
+<button id="mode-chat" class="flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium transition-colors"><span class="material-symbols-outlined text-sm">chat_bubble</span>Chat</button>
+<button id="mode-voice" class="flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium transition-colors text-[var(--on-surface-variant)]"><span class="material-symbols-outlined text-sm">graphic_eq</span>Voice</button>
+</div>
+<div class="flex items-center">
+<input class="hidden peer" id="theme-toggle" type="checkbox"/>
+<label class="relative flex items-center cursor-pointer" for="theme-toggle">
+<div class="w-10 h-5 bg-[var(--toggle-bg)] rounded-full"></div>
+<div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full transition-transform transform peer-checked:translate-x-full peer-checked:bg-gray-800"></div>
+<span class="ml-2 text-xs material-symbols-outlined text-[var(--on-surface-variant)]" id="theme-icon">light_mode</span>
+</label>
+</div>
+</div>
+</div>
+</nav>
+<div id="settings-panel" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+<div class="bg-[var(--surface)] p-6 rounded-lg w-full max-w-2xl max-h-full overflow-y-auto">
+<div class="flex justify-between items-center mb-4">
+<h3 class="text-lg font-semibold text-[var(--on-surface)]">Settings</h3>
+<button id="close-settings" class="text-[var(--on-surface-variant)] hover:text-[var(--on-surface)]">&times;</button>
+</div>
+<div class="space-y-3 text-sm text-[var(--on-surface)]">
+<p>Pick your <span class="font-semibold">Provider</span>, <span class="font-semibold">Model</span>, and (optionally) an <span class="font-semibold">API key</span> in the sidebar. The key is saved server-side with the agent and never shown back.</p>
+<p class="text-[var(--on-surface-variant)]">Leave the key blank for <span class="font-medium">Groq</span> to use the server key in <code class="px-1 bg-[var(--secondary)] rounded">.env</code> (<code class="px-1 bg-[var(--secondary)] rounded">GROQ_API_KEY</code>). Other providers need their own key. <span class="font-medium">OpenAI-compatible</span> also takes a Base URL. Get a free Groq key at <a class="text-[var(--primary)] underline" href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>.</p>
+</div>
+</div>
+</div>
+<div id="chat-scroll" class="flex-grow p-6 overflow-y-auto">
+<div id="chat-log" class="max-w-4xl px-4 mx-auto space-y-6 sm:px-6 lg:px-8">
+<div class="flex justify-start chat-message">
+<div class="flex flex-col items-start space-y-1">
+<div class="bg-[var(--surface)] text-[var(--on-surface)] p-3 rounded-lg max-w-xl shadow-sm">
+<p class="text-sm">Hi! Configure your agent on the left, then chat here. Changes apply live — no reload.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div id="composer" class="p-4 bg-[var(--background)] shrink-0">
+<div class="max-w-4xl px-4 mx-auto sm:px-6 lg:px-8">
+<div class="bg-[var(--surface)] rounded-xl p-2 flex items-end space-x-2 border border-[var(--border-color)] focus-within:border-[var(--primary)] transition-colors shadow-sm">
+<div class="flex items-center self-end space-x-1">
+<button id="voice-btn" title="Talk to your agent (voice)" class="p-2 text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] rounded-full hover:bg-[var(--secondary)] transition-colors">
+<span class="material-symbols-outlined" id="voice-icon">mic</span>
+</button>
+</div>
+<textarea id="chat-input" class="flex-grow bg-transparent p-2 text-sm placeholder:text-[var(--on-surface-variant)] focus:outline-none resize-none min-h-[2.5rem] max-h-48 text-[var(--on-surface)]" oninput="this.style.height = 'auto'; this.style.height = (this.scrollHeight) + 'px';" placeholder="Type your message... (Enter to send)" rows="1"></textarea>
+<button id="chat-send" class="self-end p-2 bg-[var(--primary)] text-white rounded-full hover:bg-teal-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center" style="width:2.5rem;height:2.5rem;min-width:2.5rem;min-height:2.5rem;">
+<span class="material-symbols-outlined">arrow_upward</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Voice mode stage (hidden until toggled) -->
+<div id="voice-stage" class="hidden flex-grow flex-col items-center justify-center relative overflow-hidden select-none">
+<div id="voice-rings" aria-hidden="true">
+<span class="vring"></span><span class="vring"></span><span class="vring"></span>
+</div>
+<button id="voice-orb" aria-label="Start voice session">
+<span class="material-symbols-outlined" id="orb-icon">mic</span>
+</button>
+<div id="voice-status" class="mt-12 text-xl font-medium text-[var(--on-surface)]">Tap to talk</div>
+<div id="voice-caption" class="mt-2 text-sm text-[var(--on-surface-variant)]">Voice agent · Groq Whisper&nbsp;+&nbsp;TTS · uses your saved agent</div>
+</div>
+</main>
+</div>
+<script src="/static/script.js?v=3"></script>
+<script src="/static/voice.js?v=3"></script>
+
+</body></html>

@@ -1,0 +1,32 @@
+# Blacksmith — Live AI Agent Playground
+
+# --- Phase 1: core (Django + agents + live chat + export) ---
+Django>=5.0,<6.0
+channels>=4.0
+uvicorn[standard]>=0.29
+langgraph>=0.2
+langgraph-supervisor>=0.0.10
+langchain-groq>=0.2
+langchain-openai>=0.2
+langchain-anthropic>=0.2
+langchain-core>=0.3
+groq>=0.11
+httpx>=0.27
+ddgs>=6.0
+wikipedia>=1.4
+Jinja2>=3.1
+python-dotenv>=1.0
+
+# --- Phase 2: RAG (local embeddings) ---
+fastembed>=0.4
+pypdf>=4.0
+python-docx>=1.1
+numpy>=1.26
+
+# --- Phase 4: voice (Kokoro TTS = local ONNX, no API key; STT still Groq Whisper) ---
+fastrtc[tts]>=0.0.20
+
+# --- dev / test ---
+pytest>=8.0
+pytest-django>=4.8
+pytest-asyncio>=0.24

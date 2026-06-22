@@ -1,0 +1,30 @@
+"""Local RAG retrieval for the exported backend.
+
+Reads chunk vectors from rag_data.json (base64 float32) and returns the top-k
+most similar chunks for a query, using the same embedding model as Blacksmith.
+"""
+import base64
+import json
+
+import numpy as np
+from fastembed import TextEmbedding
+
+_EMBED_MODEL = "{{ embed_model }}"
+_data = json.load(open("rag_data.json", encoding="utf-8"))
+_texts = [c["text"] for c in _data]
+_mat = np.stack(
+    [np.frombuffer(base64.b64decode(c["embedding_b64"]), dtype="float32") for c in _data]
+) if _data else np.zeros((0, 384), dtype="float32")
+_embedder = TextEmbedding(model_name=_EMBED_MODEL)
+
+
+def retrieve_context(query: str, k: int = 4) -> str:
+    if _mat.shape[0] == 0:
+        return ""
+    q = np.asarray(next(iter(_embedder.embed([query]))), dtype="float32")
+    qn = q / (np.linalg.norm(q) + 1e-9)
+    mn = _mat / (np.linalg.norm(_mat, axis=1, keepdims=True) + 1e-9)
+    scores = mn @ qn
+    top = np.argsort(scores)[::-1][:k]
+    joined = "\n\n---\n\n".join(_texts[i] for i in top)
+    return "Use the following retrieved context to answer.\n\n<context>\n" + joined + "\n</context>"

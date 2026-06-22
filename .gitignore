@@ -1,0 +1,38 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# --- Virtualenv ---
+.venv/
+venv/
+env/
+
+# --- Secrets / env (keep the example) ---
+.env
+.env.*
+!.env.example
+
+# --- Django ---
+db.sqlite3
+db.sqlite3-journal
+/media/
+/staticfiles/
+
+# --- Model / embedding caches ---
+.fastembed_cache/
+
+# --- Exported agent zips ---
+*.zip
+
+# --- Dev artifacts: screenshots, server logs, playwright/browser dumps ---
+/*.png
+*.log
+.playwright-mcp/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
